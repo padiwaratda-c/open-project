@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Open Project — TPM</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px 60px;
+    }
+
+    header { text-align: center; margin-bottom: 28px; }
+    header h1 { font-size: 1.7rem; color: #1a237e; font-weight: 700; }
+    header p  { color: #555; margin-top: 4px; font-size: 0.95rem; }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.10);
+      padding: 28px 32px;
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    .path-row { display: flex; gap: 8px; margin-bottom: 24px; }
+    .path-row input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1.5px solid #d0d5dd;
+      border-radius: 7px;
+      font-size: 0.93rem;
+      color: #222;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .path-row input:focus { border-color: #3949ab; }
+
+    .excel-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #f3f4fd;
+      border: 1.5px dashed #9fa8da;
+      border-radius: 9px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .excel-icon { font-size: 1.6rem; line-height: 1; }
+    .excel-strip .lbl { font-size: 0.9rem; color: #333; flex: 1; min-width: 160px; }
+    .excel-strip .lbl small { color: #888; font-size: 0.8rem; display: block; margin-top: 1px; }
+
+    /* Modal */
+    .overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px 32px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.22);
+    }
+    .modal h2 { font-size: 1.1rem; color: #1a237e; margin-bottom: 4px; }
+    .modal .sub { font-size: 0.83rem; color: #888; margin-bottom: 20px; }
+
+    .map-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .map-row label { width: 160px; font-size: 0.9rem; color: #444; font-weight: 600; flex-shrink: 0; }
+    .map-row select {
+      flex: 1; padding: 8px 10px;
+      border: 1.5px solid #d0d5dd; border-radius: 7px;
+      font-size: 0.9rem; outline: none;
+    }
+    .map-row select:focus { border-color: #3949ab; }
+    .skip-row { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; font-size: 0.88rem; color: #555; }
+    .skip-row input { width: 16px; height: 16px; accent-color: #3949ab; cursor: pointer; }
+
+    .preview-wrap { overflow-x: auto; margin-bottom: 20px; border: 1px solid #e8eaf0; border-radius: 7px; }
+    .preview-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .preview-tbl th { background: #e8eaf0; padding: 6px 10px; text-align: left; font-weight: 600; color: #444; white-space: nowrap; }
+    .preview-tbl td { padding: 5px 10px; border-top: 1px solid #f0f2f5; color: #333; white-space: nowrap; }
+    .preview-tbl tr:nth-child(even) td { background: #fafafa; }
+    .col-highlight { background: #e8f5e9 !important; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    .projects-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+    .projects-table th {
+      text-align: left; font-size: 0.8rem; font-weight: 600;
+      color: #666; padding: 0 8px 8px; border-bottom: 1.5px solid #e8eaf0;
+    }
+    .projects-table th.col-num { width: 170px; }
+    .projects-table td { padding: 5px 8px; }
+    .projects-table input[type="text"] {
+      width: 100%; padding: 8px 10px;
+      border: 1.5px solid #d0d5dd; border-radius: 7px;
+      font-size: 0.93rem; color: #222; outline: none;
+      transition: border-color .2s;
+    }
+    .projects-table input[type="text"]:focus { border-color: #3949ab; }
+
+    .btn-del {
+      background: none; border: none; cursor: pointer;
+      color: #bbb; font-size: 1.1rem; line-height: 1;
+      padding: 4px 6px; border-radius: 5px;
+      transition: color .15s, background .15s;
+    }
+    .btn-del:hover { color: #e53935; background: #fce4e4; }
+
+    .actions { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+
+    .btn {
+      padding: 9px 20px; border: none; border-radius: 7px;
+      font-size: 0.92rem; font-weight: 600; cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary   { background: #3949ab; color: #fff; }
+    .btn-primary:hover { background: #283593; }
+    .btn-secondary { background: #e8eaf0; color: #3949ab; }
+    .btn-secondary:hover { background: #c5cae9; }
+    .btn-success   { background: #2e7d32; color: #fff; }
+    .btn-success:hover { background: #1b5e20; }
+    .btn-zip       { background: #1565c0; color: #fff; }
+    .btn-zip:hover { background: #0d47a1; }
+
+    /* bottom action bar */
+    .bottom-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      background: #f8f9ff;
+      border: 1.5px solid #e8eaf0;
+      border-radius: 10px;
+      margin-top: 4px;
+    }
+    .bottom-bar .btn { font-size: 1rem; padding: 10px 26px; }
+    .divider-v { width: 1px; height: 36px; background: #d0d5dd; }
+    .bottom-bar .hint { font-size: 0.8rem; color: #999; flex: 1; }
+
+    .paste-hint { font-size: 0.8rem; color: #999; margin-bottom: 16px; }
+    .paste-hint kbd { background: #f0f0f0; border: 1px solid #ccc; border-radius: 4px; padding: 1px 5px; font-size: 0.78rem; }
+
+    #results { margin-top: 24px; }
+    .result-header { font-weight: 600; color: #333; margin-bottom: 10px; font-size: 0.95rem; }
+    .result-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 7px; margin-bottom: 6px; font-size: 0.9rem; }
+    .result-item .badge { font-size: 0.72rem; font-weight: 700; letter-spacing: .04em; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
+    .status-created { background: #e8f5e9; color: #222; }
+    .status-created .badge { background: #2e7d32; color: #fff; }
+    .status-exists  { background: #fff8e1; color: #222; }
+    .status-exists  .badge { background: #f57f17; color: #fff; }
+    .status-error   { background: #fce4e4; color: #222; }
+    .status-error   .badge { background: #c62828; color: #fff; }
+    .status-skip    { background: #f5f5f5; color: #888; }
+    .status-skip    .badge { background: #9e9e9e; color: #fff; }
+
+    .summary-bar { background: #e8eaf0; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; font-size: 0.9rem; color: #333; }
+    .summary-bar strong { color: #1a237e; }
+
+    .zip-success { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 0.92rem; color: #0d47a1; }
+
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-banner { background: #fce4e4; border: 1px solid #ef9a9a; color: #b71c1c; border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 0.92rem; }
+    .row-count { font-size: 0.82rem; color: #888; margin-left: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Open Project</h1>
+  <p>Create project folder structures quickly</p>
+</header>
+
+<div class="card">
+
+  <!-- Save location (only relevant for local use) -->
+  <div class="section-label">Save location <span style="font-weight:400;text-transform:none;letter-spacing:0;color:#bbb">(for local folder creation)</span></div>
+  <div class="path-row">
+    <input type="text" id="baseDir" value="{{ default_path }}" placeholder="e.g. C:\Users\You\Desktop\Projects" />
+  </div>
+
+  <!-- Excel import -->
+  <div class="section-label">Import from Excel</div>
+  <div class="excel-strip">
+    <span class="excel-icon">📊</span>
+    <div class="lbl">
+      Upload an Excel file to load projects automatically
+      <small>Supported: .xlsx, .xlsm</small>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls" style="display:none" onchange="handleFile(this)"/>
+    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Choose File</button>
+  </div>
+
+  <!-- Projects table -->
+  <div class="section-label">
+    Projects <span class="row-count" id="rowCount"></span>
+  </div>
+  <table class="projects-table">
+    <thead>
+      <tr>
+        <th class="col-num">Project Number</th>
+        <th class="col-name">Project Name</th>
+        <th style="width:40px"></th>
+      </tr>
+    </thead>
+    <tbody id="projectsBody"></tbody>
+  </table>
+
+  <p class="paste-hint">
+    Tip: copy two columns from Excel, click any <em>Project Number</em> cell, then press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste all rows at once.
+  </p>
+
+  <div class="actions">
+    <button class="btn btn-secondary" onclick="addRow()">+ Add row</button>
+    <button class="btn btn-secondary" onclick="addRows(5)">+ Add 5 rows</button>
+    <button class="btn btn-secondary" onclick="clearEmpty()">Remove empty rows</button>
+    <button class="btn btn-secondary" onclick="clearAll()">Clear all</button>
+  </div>
+
+  <!-- Action bar -->
+  <div class="bottom-bar">
+    <button class="btn btn-success" id="createBtn" onclick="createFolders()">
+      📁 Create Folders
+    </button>
+    <div class="divider-v"></div>
+    <button class="btn btn-zip" id="zipBtn" onclick="downloadZip()">
+      📦 Download ZIP
+    </button>
+    <span class="hint">Use <strong>Create Folders</strong> when running locally &nbsp;·&nbsp; Use <strong>Download ZIP</strong> when using online (extract the ZIP on your PC)</span>
+  </div>
+
+  <div id="results"></div>
+</div>
+
+<!-- Column mapping modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>Map Excel Columns</h2>
+    <p class="sub" id="modalSub"></p>
+    <div class="map-row">
+      <label>Project Number</label>
+      <select id="selNum"></select>
+    </div>
+    <div class="map-row">
+      <label>Project Name</label>
+      <select id="selName"></select>
+    </div>
+    <div class="skip-row">
+      <input type="checkbox" id="chkHeader" checked />
+      <label for="chkHeader">First row is a header (skip it)</label>
+    </div>
+    <div class="preview-wrap">
+      <table class="preview-tbl" id="previewTbl"></table>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-success" onclick="importFromExcel()">Import</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const tbody = document.getElementById("projectsBody");
+  let uploadedFile = null, excelHeaders = [], excelPreview = [], excelTotal = 0;
+
+  // ── Row management ──────────────────────────────────────────────
+  function addRow(num = "", name = "") {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input type="text" class="proj-num"  placeholder="e.g. 12345" value="${esc(num)}"
+            onpaste="handlePaste(event,this)" oninput="updateRowCount()"/></td>
+      <td><input type="text" class="proj-name" placeholder="e.g. Annual Report" value="${esc(name)}"
+            oninput="updateRowCount()"/></td>
+      <td><button class="btn-del" title="Remove" onclick="removeRow(this)">✕</button></td>`;
+    tbody.appendChild(tr);
+    updateRowCount();
+    return tr;
+  }
+
+  function addRows(n) { for (let i = 0; i < n; i++) addRow(); }
+
+  function removeRow(btn) {
+    const tr = btn.closest("tr");
+    if (tbody.rows.length > 1) tr.remove();
+    else { tr.querySelector(".proj-num").value = ""; tr.querySelector(".proj-name").value = ""; }
+    updateRowCount();
+  }
+
+  function clearEmpty() {
+    [...tbody.rows].forEach(tr => {
+      if (!tr.querySelector(".proj-num").value.trim() &&
+          !tr.querySelector(".proj-name").value.trim() && tbody.rows.length > 1)
+        tr.remove();
+    });
+    updateRowCount();
+  }
+
+  function clearAll() { tbody.innerHTML = ""; addRows(3); }
+
+  function updateRowCount() {
+    const filled = [...tbody.rows].filter(tr =>
+      tr.querySelector(".proj-num").value.trim() || tr.querySelector(".proj-name").value.trim()
+    ).length;
+    document.getElementById("rowCount").textContent = filled ? `(${filled} project${filled !== 1 ? "s" : ""})` : "";
+  }
+
+  function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;"); }
+
+  function handlePaste(e, input) {
+    const text = (e.clipboardData || window.clipboardData).getData("text");
+    if (!text.includes("\t") && !text.includes("\n")) return;
+    e.preventDefault();
+    const rows = text.trim().split(/\r?\n/);
+    const currentTr = input.closest("tr");
+    let firstDone = false;
+    rows.forEach(row => {
+      const [num = "", ...rest] = row.split("\t");
+      const name = rest.join(" ").trim();
+      if (!firstDone) {
+        currentTr.querySelector(".proj-num").value  = num.trim();
+        currentTr.querySelector(".proj-name").value = name;
+        firstDone = true;
+      } else {
+        addRow(num.trim(), name);
+      }
+    });
+    updateRowCount();
+  }
+
+  // ── Excel upload ────────────────────────────────────────────────
+  async function handleFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    uploadedFile = file;
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const res  = await fetch("/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.error) { alert(data.error); return; }
+      excelHeaders = data.headers;
+      excelPreview = data.preview;
+      excelTotal   = data.total;
+      openModal();
+    } catch (e) { alert("Error reading file: " + e.message); }
+    input.value = "";
+  }
+
+  function openModal() {
+    document.getElementById("modalSub").textContent = `${uploadedFile.name} — ${excelTotal} data row(s) found`;
+    const selNum = document.getElementById("selNum");
+    const selName = document.getElementById("selName");
+    selNum.innerHTML = selName.innerHTML = "";
+    excelHeaders.forEach((h, i) => {
+      const label = h || `Column ${i + 1}`;
+      selNum.add(new Option(`${i + 1}. ${label}`, i));
+      selName.add(new Option(`${i + 1}. ${label}`, i));
+    });
+    const guess = kws => {
+      const idx = excelHeaders.findIndex(h => kws.some(k => String(h).toLowerCase().includes(k)));
+      return idx >= 0 ? idx : 0;
+    };
+    selNum.value  = guess(["number","no","num","id","code","proj"]);
+    selName.value = guess(["name","title","project","desc"]);
+    if (selNum.value === selName.value) selName.value = selNum.value == 0 ? 1 : 0;
+    renderPreview();
+    selNum.onchange = selName.onchange = renderPreview;
+    document.getElementById("overlay").classList.add("open");
+  }
+
+  function closeModal() { document.getElementById("overlay").classList.remove("open"); uploadedFile = null; }
+
+  function renderPreview() {
+    const ni = parseInt(document.getElementById("selNum").value);
+    const nmi = parseInt(document.getElementById("selName").value);
+    const tbl = document.getElementById("previewTbl");
+    let html = "<thead><tr>";
+    excelHeaders.forEach((h, i) => {
+      html += `<th${(i===ni||i===nmi)?" class='col-highlight'":""}>${esc(h||`Col ${i+1}`)}</th>`;
+    });
+    html += "</tr></thead><tbody>";
+    excelPreview.forEach(row => {
+      html += "<tr>";
+      row.forEach((c, i) => { html += `<td${(i===ni||i===nmi)?" class='col-highlight'":""}>${esc(c)}</td>`; });
+      html += "</tr>";
+    });
+    html += "</tbody>";
+    if (excelTotal > 5) html += `<tfoot><tr><td colspan="${excelHeaders.length}" style="padding:6px 10px;color:#aaa;font-style:italic;font-size:.8rem">…and ${excelTotal - 5} more rows</td></tr></tfoot>`;
+    tbl.innerHTML = html;
+  }
+
+  async function importFromExcel() {
+    if (!uploadedFile) return;
+    const fd = new FormData();
+    fd.append("file", uploadedFile);
+    fd.append("num_col",     document.getElementById("selNum").value);
+    fd.append("name_col",    document.getElementById("selName").value);
+    fd.append("skip_header", document.getElementById("chkHeader").checked ? "true" : "false");
+    try {
+      const res  = await fetch("/import", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.error) { alert(data.error); return; }
+      tbody.innerHTML = "";
+      data.projects.forEach(p => addRow(p.number, p.name));
+      if (!tbody.rows.length) addRows(3);
+      updateRowCount();
+      closeModal();
+    } catch (e) { alert("Import error: " + e.message); }
+  }
+
+  // ── Collect projects ────────────────────────────────────────────
+  function collectProjects() {
+    return [...tbody.rows].map(tr => ({
+      number: tr.querySelector(".proj-num").value.trim(),
+      name:   tr.querySelector(".proj-name").value.trim(),
+    })).filter(p => p.number || p.name);
+  }
+
+  // ── Create Folders (local) ──────────────────────────────────────
+  async function createFolders() {
+    const baseDir  = document.getElementById("baseDir").value.trim();
+    const projects = collectProjects();
+    const btn      = document.getElementById("createBtn");
+    const resultsDiv = document.getElementById("results");
+
+    if (!baseDir)      { showError("Please enter a save location."); return; }
+    if (!projects.length) { showError("Please enter at least one project."); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Creating…';
+    resultsDiv.innerHTML = "";
+
+    try {
+      const res  = await fetch("/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ base_dir: baseDir, projects }),
+      });
+      const data = await res.json();
+      if (data.error) { showError(data.error); return; }
+
+      const counts = { created: 0, exists: 0, error: 0, skip: 0 };
+      data.results.forEach(r => counts[r.status] = (counts[r.status] || 0) + 1);
+
+      let html = `<div class="result-header">Results — <span style="color:#555;font-weight:400">${data.base_dir}</span></div>`;
+      html += `<div class="summary-bar"><strong>${counts.created}</strong> created &nbsp;·&nbsp; <strong>${counts.exists}</strong> already existed &nbsp;·&nbsp; <strong>${counts.error + counts.skip}</strong> skipped</div>`;
+      const labels = { created:"CREATED", exists:"EXISTS", error:"ERROR", skip:"SKIPPED" };
+      data.results.forEach(r => {
+        const reason = r.reason ? ` <span style="color:#888;font-size:.83rem">— ${r.reason}</span>` : "";
+        html += `<div class="result-item status-${r.status}"><span class="badge">${labels[r.status]}</span><span>${r.folder}${reason}</span></div>`;
+      });
+      resultsDiv.innerHTML = html;
+    } catch (err) { showError("Network error: " + err.message); }
+    finally { btn.disabled = false; btn.innerHTML = "📁 Create Folders"; }
+  }
+
+  // ── Download ZIP (cloud / online use) ──────────────────────────
+  async function downloadZip() {
+    const projects = collectProjects().filter(p => p.number && p.name);
+    const btn = document.getElementById("zipBtn");
+    const resultsDiv = document.getElementById("results");
+
+    if (!projects.length) { showError("Please enter at least one project (both number and name required)."); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Preparing…';
+    resultsDiv.innerHTML = "";
+
+    try {
+      const res = await fetch("/download-zip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projects }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        showError(data.error || "Failed to generate ZIP.");
+        return;
+      }
+
+      // Trigger download
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      a.download = match ? match[1] : "Projects.zip";
+      a.href = url;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      resultsDiv.innerHTML = `<div class="zip-success">
+        ✅ <strong>${projects.length} project folder${projects.length > 1 ? "s" : ""}</strong> packaged into <strong>${a.download}</strong><br>
+        <span style="font-size:.85rem;opacity:.8">Extract the ZIP on your PC — each project folder will have all 8 sub-folders inside.</span>
+      </div>`;
+    } catch (err) { showError("Error: " + err.message); }
+    finally { btn.disabled = false; btn.innerHTML = "📦 Download ZIP"; }
+  }
+
+  function showError(msg) {
+    document.getElementById("results").innerHTML = `<div class="error-banner">${msg}</div>`;
+  }
+
+  // Init
+  addRows(3);
+</script>
+
+</body>
+</html>
